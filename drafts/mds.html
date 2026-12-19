@@ -6,8 +6,13 @@
     <meta content='width=device-width, initial-scale=1' name='viewport'/>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="/assets/images/favicon.png" sizes="32x32">
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
     <!-- Blog Components -->
     <script defer src="/dist/blog-components.js"></script>
+    <!-- Interactive MDS / Isomap demos -->
+    <link rel="stylesheet" href="/assets/css/mds-demos.css">
+    <script defer src="/assets/js/mds-demos.js"></script>
 </head>
 <body id="post-page">
 <div class='content'>
@@ -20,8 +25,8 @@
     <div class='wrap article'>
 
 <p>
-    Multidimensional scaling (MDS) is one of the most common and simplest forms of dimensionality reduction.
-    One reason for its simplicity is that MDS formulates dimensionality reduction very intuitively.
+    Multidimensional scaling (MDS) is one of the most commonly used and simplest forms of dimensionality reduction.
+    One reason for its simplicity is that the problem formulation of MDS is extremely intuitive. Here I derive the MDS solution and its non-linear extension Isomap.
 </p>
 
 <h2>
@@ -33,7 +38,8 @@
     <blog-math block>
         \mathcal{X} = \{\mathbf{x}_1, \dots, \mathbf{x}_n\} \qquad \mathbf{x}_i \in \mathbb{R}^q
     </blog-math>
-    We construct a distance matrix <blog-math>\mathbf{D}^{(\mathcal{X})}</blog-math> consisting of the Euclidean distances between every pair of points in <blog-math>\mathcal{X}</blog-math>.
+    We can compute the Euclidean distances between every pair of points in <blog-math>\mathcal{X}</blog-math> and assemble them into a distance matrix <blog-math>\mathbf{D}^{(\mathcal{X})}</blog-math>.
+
     <blog-math block>
         D^{(\mathcal{X})}_{ij} = \Vert\mathbf{x}_i - \mathbf{x}_j\Vert_2
     </blog-math>
@@ -41,16 +47,26 @@
     <blog-math block>
         \mathcal{Y} = \{\mathbf{y}_1, \dots, \mathbf{y}_n\} \qquad \mathbf{y}_i \in \mathbb{R}^p, \quad p < q
     </blog-math>
-    More precisely, we seek to minimize the discrepancy between the original distances and the distances in the embedding, captured by the <em>stress</em> function:
+    The most direct way to make this precise is the <em>stress</em> function, which adds up the squared error in every pairwise distance:
     <blog-math block>
-        \min_{\mathcal{Y}} \sum_{i < j} \left( D^{(\mathcal{X})}_{ij} - D^{(\mathcal{Y})}_{ij} \right)^2
+        \text{stress}(\mathcal{Y}) = \sum_{i < j} \left( D^{(\mathcal{X})}_{ij} - D^{(\mathcal{Y})}_{ij} \right)^2 = \frac{1}{2}\Big\Vert\mathbf{D}^{(\mathcal{X})} - \mathbf{D}^{(\mathbf{Y})}\Big\Vert_F^2
     </blog-math>
     What is this saying?
     Imagine you're blindfolded in a room with several people.
     Someone tells you the distance between every pair of people, but not their directions or absolute positions.
     Could you sketch a map of where everyone is standing?
     MDS does exactly this: it reconstructs a spatial arrangement from distance information alone.
-    The key insight is that pairwise distances contain enough information to recover the underlying geometry, up to rotation and translation.
+    The key insight is that pairwise distances contain enough information to recover the underlying geometry, up to rotation, reflection, and translation.
+</p>
+
+<p>
+    Stress is the most natural way to score an embedding, but minimizing it has no closed-form solution.
+    It has to be done iteratively, and the methods that do this are called <em>metric MDS</em>.
+    This post is about <em>classical MDS</em>, which takes a different route.
+    Instead of matching distances, it matches the inner products between points, and that problem can be solved exactly with an eigendecomposition.
+    The resulting objective is called <em>strain</em>, and I define it once we have the tools.
+    When the points really live in <blog-math>p</blog-math> dimensions, stress and strain are both zero at the same solution.
+    When they don't, the two objectives disagree, and classical MDS minimizes strain, not stress.
 </p>
 
 <h2>
@@ -209,6 +225,12 @@
 </p>
 
 <p>
+    This argument relies on <blog-math>\mathbf{B} = \mathbf{X}\mathbf{X}^\top</blog-math>, which holds only when the distances come from actual points in Euclidean space.
+    If the distances are noisy or measured some other way (Isomap below is an example), <blog-math>\mathbf{B} = -\frac{1}{2}\mathbf{H}\mathbf{D}^{(2)}\mathbf{H}</blog-math> can have negative eigenvalues.
+    In that case no set of points reproduces the distances exactly, and the best we can do is approximate them, which is what the next sections do.
+</p>
+
+<p>
     Because the eigenvalues are non-negative, we can take their square roots.
     Define <blog-math>\boldsymbol{\Lambda}^{1/2}</blog-math> as the diagonal matrix with <blog-math>\sqrt{\lambda_i}</blog-math> on the diagonal.
     Now we can factor <blog-math>\mathbf{B}</blog-math>:
@@ -235,9 +257,13 @@
 
 <p>
     This is where eigenvalues become useful.
-    Each eigenvalue <blog-math>\lambda_i</blog-math> measures how much "spread" or variance the data has along its corresponding eigenvector direction.
+    Column <blog-math>k</blog-math> of <blog-math>\mathbf{Y}</blog-math> is <blog-math>\sqrt{\lambda_k}\,\mathbf{v}_k</blog-math>, and since <blog-math>\mathbf{v}_k</blog-math> has unit length, the squared coordinates along axis <blog-math>k</blog-math> sum to the eigenvalue:
+    <blog-math block>
+        \sum_{i=1}^{n} y_{ik}^2 = \lambda_k
+    </blog-math>
+    Because the coordinates are centered, <blog-math>\lambda_k</blog-math> is <blog-math>n</blog-math> times the variance of the points along axis <blog-math>k</blog-math>.
     Large eigenvalues correspond to directions where points are far apart; small eigenvalues correspond to directions where points are close together.
-    If an eigenvalue is zero (or very small), the data barely varies in that direction — we can ignore it without losing much information.
+    If an eigenvalue is zero (or very small), the data barely varies in that direction, and we can drop it without losing much.
 </p>
 
 <p>
@@ -250,9 +276,42 @@
 </p>
 
 <p>
-    The result <blog-math>\mathbf{Y}_p</blog-math> is an <blog-math>n \times p</blog-math> matrix — each row gives a <blog-math>p</blog-math>-dimensional coordinate for one point.
-    These coordinates preserve the original pairwise distances as well as possible in <blog-math>p</blog-math> dimensions.
-    The sum of the discarded eigenvalues measures the approximation error: how much of the geometry couldn't be captured in <blog-math>p</blog-math> dimensions.
+    The result <blog-math>\mathbf{Y}_p</blog-math> is an <blog-math>n \times p</blog-math> matrix, and each row gives a <blog-math>p</blog-math>-dimensional coordinate for one point.
+</p>
+
+<h2>
+    What Classical MDS Optimizes
+</h2>
+
+<p>
+    In what sense is <blog-math>\mathbf{Y}_p</blog-math> the best <blog-math>p</blog-math>-dimensional answer?
+    Its Gram matrix is <blog-math>\mathbf{Y}_p\mathbf{Y}_p^\top = \mathbf{V}_p\boldsymbol{\Lambda}_p\mathbf{V}_p^\top</blog-math>, the eigendecomposition of <blog-math>\mathbf{B}</blog-math> cut off after <blog-math>p</blog-math> terms.
+    By the Eckart–Young theorem, among all matrices of the form <blog-math>\mathbf{Y}\mathbf{Y}^\top</blog-math> with <blog-math>p</blog-math> columns in <blog-math>\mathbf{Y}</blog-math>, this truncation is the closest to <blog-math>\mathbf{B}</blog-math> in the Frobenius norm (as long as the top <blog-math>p</blog-math> eigenvalues are positive).
+    So classical MDS solves
+    <blog-math block>
+        \min_{\mathbf{Y} \in \mathbb{R}^{n \times p}} \; \text{strain}(\mathbf{Y}) = \left\Vert \mathbf{B} - \mathbf{Y}\mathbf{Y}^\top \right\Vert_F^2 = \sum_{i,j} \left( B_{ij} - \mathbf{y}_i^\top\mathbf{y}_j \right)^2
+    </blog-math>
+    and the smallest achievable strain is the sum of the squared discarded eigenvalues, <blog-math>\sum_{k > p} \lambda_k^2</blog-math>.
+    Strain is a different objective from the stress we started with.
+    Stress compares distances, while strain compares inner products measured from the centroid.
+</p>
+
+<p>
+    For Euclidean data, the strain solution also has a clean geometric meaning.
+    Writing <blog-math>\mathbf{X}</blog-math> in terms of its singular value decomposition shows that <blog-math>\mathbf{Y}_p</blog-math> is the projection of the points onto the <blog-math>p</blog-math>-dimensional subspace with the most variance, the same subspace principal component analysis finds.
+    Projecting can only shrink distances.
+    Since the sum of all squared distances equals <blog-math>2n\,\text{tr}(\mathbf{B}) = 2n\sum_k \lambda_k</blog-math>, the total amount the embedding loses is
+    <blog-math block>
+        \sum_{i,j} \left( \left(D^{(\mathcal{X})}_{ij}\right)^2 - \left(D^{(\mathcal{Y})}_{ij}\right)^2 \right) = 2n \sum_{k > p} \lambda_k
+    </blog-math>
+    So the discarded eigenvalues measure exactly how much squared distance the embedding gives up.
+</p>
+
+<p>
+    None of this says <blog-math>\mathbf{Y}_p</blog-math> minimizes stress.
+    When the data is exactly <blog-math>p</blog-math>-dimensional, nothing is discarded, and stress and strain are both zero.
+    Otherwise some other <blog-math>p</blog-math>-dimensional layout usually has slightly lower stress.
+    Finding it takes an iterative algorithm such as SMACOF, which often starts from the classical MDS solution.
 </p>
 
 <h2>
@@ -272,9 +331,32 @@
 </ol>
 
 <p>
-    If the original distances came from Euclidean data and <blog-math>p</blog-math> equals the true dimensionality, MDS recovers the original coordinates exactly (up to rotation and reflection).
-    If <blog-math>p</blog-math> is smaller, MDS finds the best <blog-math>p</blog-math>-dimensional approximation.
+    If the distances came from points in Euclidean space and <blog-math>p</blog-math> is at least their true dimensionality, MDS recovers the original coordinates exactly, up to rotation, reflection, and translation.
+    If <blog-math>p</blog-math> is smaller, MDS returns the projection onto the top-<blog-math>p</blog-math> variance subspace, which minimizes strain.
+    If the distances are not Euclidean, <blog-math>\mathbf{B}</blog-math> may have negative eigenvalues.
+    These come last in the sorted order, so they are discarded as long as the top <blog-math>p</blog-math> eigenvalues are positive.
 </p>
+
+<p>
+    Below, eight points live in 3D and MDS has to describe them in fewer dimensions.
+    MDS only sees the distance matrix in the middle.
+    Drag the background of the left panel to rotate the view, and drag a point to move it.
+    The teal plane is the 2D subspace MDS keeps, and the dashed lines drop each point onto it.
+    The right panel shows the MDS output, which gives each point's position within that plane.
+    Set the out-of-plane spread to zero and the points become flat, so <blog-math>\mathbf{B}</blog-math> has only two nonzero eigenvalues and the 2D output preserves every distance.
+    Increase the spread and a third eigenvalue (gray) appears.
+    That eigenvalue measures the depth MDS throws away, and the distances in the output shrink to match.
+    Push the spread past about 1.6 and the depth becomes larger than one of the in-plane directions, so the plane tilts to keep it.
+    With <blog-math>p = 1</blog-math> the plane becomes a line and MDS discards two eigenvalues.
+    Adding noise to the distances makes them inconsistent with any set of points in Euclidean space.
+    <blog-math>\mathbf{B}</blog-math> then picks up negative eigenvalues (red), and the output drifts away from the noise-free projections (dashed circles).
+    The readout under the chart reports both strain, which classical MDS minimizes, and stress, measured against the distances MDS was given.
+</p>
+
+<blog-figure>
+    <div id="mds-demo"></div>
+    <figcaption>Classical MDS reducing eight 3D points to <blog-math>p</blog-math> dimensions. The output (teal) uses only the distance matrix. Dashed circles mark where the points project onto the best-fit plane. Hover a cell of the matrix to compare one distance in 3D and in the output.</figcaption>
+</blog-figure>
 
 <h2>
     Isomap
@@ -328,7 +410,8 @@
         \mathbf{B} = -\frac{1}{2}\mathbf{H}\left(\mathbf{D}^{(\text{geo})}\right)^{(2)}\mathbf{H}
     </blog-math>
     Then eigendecompose <blog-math>\mathbf{B}</blog-math> and extract coordinates as before.
-    The result is a low-dimensional embedding that preserves geodesic distances.
+    Graph distances are not exactly Euclidean, so this <blog-math>\mathbf{B}</blog-math> usually has some small negative eigenvalues, which are discarded along with everything past <blog-math>p</blog-math>.
+    The result is a low-dimensional embedding that approximately preserves geodesic distances, in the strain sense from before.
 </p>
 
 <p>
@@ -342,6 +425,21 @@
     For the Swiss roll, Isomap successfully "unrolls" the manifold, recovering the original 2D rectangle.
     Points that were neighbors on the flat sheet remain neighbors in the embedding; points that were far apart on the sheet stay far apart, even if the rolling brought them close in 3D.
 </p>
+
+<p>
+    Try it below. Each point is colored by its position along the unrolled sheet, so a correct embedding shows a smooth color gradient from one end to the other.
+    Classical MDS flattens the roll and overlaps the colors.
+    Isomap unrolls it as long as <blog-math>k</blog-math> is in the right range.
+    Drop <blog-math>k</blog-math> to 2 or 3 and the graph falls apart into disconnected pieces.
+    Raise it past about 10 and red edges start jumping between layers of the roll.
+    Those edges let shortest paths cut across the gap, and the embedding folds back on itself.
+    Adding noise or using fewer points shrinks the range of <blog-math>k</blog-math> that works.
+</p>
+
+<blog-figure>
+    <div id="isomap-demo"></div>
+    <figcaption>Classical MDS and Isomap on a Swiss roll. Gray lines are the <blog-math>k</blog-math>-nearest-neighbor graph. Red lines are short-circuit edges that connect different layers of the roll.</figcaption>
+</blog-figure>
 
 </div>
 </body>

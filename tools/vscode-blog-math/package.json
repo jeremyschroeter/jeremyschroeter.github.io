@@ -1,0 +1,20 @@
+{
+  "name": "blog-math-highlighting",
+  "displayName": "Blog Math Highlighting",
+  "description": "LaTeX math highlighting inside <blog-math> tags and $...$ in appendix titles",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "extensionDependencies": ["James-Yu.latex-workshop"],
+  "contributes": {
+    "grammars": [
+      {
+        "scopeName": "blog-math.injection",
+        "path": "./syntaxes/blog-math.injection.json",
+        "injectTo": ["text.html.basic", "text.html.derivative"],
+        "embeddedLanguages": { "meta.embedded.math.latex": "latex" }
+      }
+    ]
+  }
+}

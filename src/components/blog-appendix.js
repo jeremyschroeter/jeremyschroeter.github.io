@@ -13,6 +13,23 @@
 
 import BlogAppendixItem from './blog-appendix-item.js';
 
+/**
+ * Append a title to an element, rendering $...$ segments as inline <blog-math>.
+ * e.g. title="Proof that $\mbf{z}$ is uncorrelated with $\mbf{x}_b$"
+ */
+function appendTitleWithMath(el, title) {
+  title.split(/\$([^$]+)\$/).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2 === 1) {
+      const math = document.createElement('blog-math');
+      math.textContent = part;
+      el.appendChild(math);
+    } else {
+      el.appendChild(document.createTextNode(part));
+    }
+  });
+}
+
 class BlogAppendix extends HTMLElement {
   connectedCallback() {
     if (!this._parsed) {
@@ -68,7 +85,8 @@ class BlogAppendix extends HTMLElement {
 
       const itemTitleEl = document.createElement('h3');
       itemTitleEl.className = 'blog-appendix-item-title';
-      itemTitleEl.textContent = `A${number}: ${itemTitle}`;
+      itemTitleEl.textContent = `A${number}: `;
+      appendTitleWithMath(itemTitleEl, itemTitle);
       itemEl.appendChild(itemTitleEl);
 
       const contentEl = document.createElement('div');

@@ -1,5 +1,11 @@
 [
   {
+    "url": "/posts/mvn_properties.html",
+    "title": "Some Convenient Facts About the Multivariate Normal",
+    "subtitle": "I derive the formula for the conditional distributions of a multivariate normal, and use it to solve the form of a linear Gaussian model",
+    "date": "2026-12-16"
+  },
+  {
     "url": "/posts/shaving-the-yak-in-2026.html",
     "title": "Shaving the Yak in 2026",
     "subtitle": "Reflecting on AI as a PhD student",

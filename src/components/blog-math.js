@@ -42,6 +42,7 @@ class BlogMath extends HTMLElement {
         output: 'html',
         macros: {
           '\\bs': '\\boldsymbol',
+          '\\mbf': '\\mathbf',
           '\\R': '\\mathbb{R}',
           '\\E': '\\mathbb{E}',
           '\\Rn': '\\mathbb{R}^n'

@@ -1,0 +1,110 @@
+{
+  "scopeName": "blog-math.injection",
+  "injectionSelector": "L:text.html -comment",
+  "patterns": [
+    {
+      "include": "#blog-math-tag"
+    },
+    {
+      "include": "#title-math"
+    }
+  ],
+  "repository": {
+    "blog-math-tag": {
+      "begin": "(<)(blog-math)\\b([^>]*)(>)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "entity.other.attribute-name.html"
+        },
+        "4": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "end": "(</)(blog-math)(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.html"
+        },
+        "2": {
+          "name": "entity.name.tag.html"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.html"
+        }
+      },
+      "contentName": "meta.embedded.math.latex",
+      "patterns": [
+        {
+          "include": "#macros"
+        },
+        {
+          "include": "text.tex#math"
+        }
+      ]
+    },
+    "title-math": {
+      "begin": "(title)(=)(\")(?=[^\"]*\\$)",
+      "beginCaptures": {
+        "1": {
+          "name": "entity.other.attribute-name.html"
+        },
+        "2": {
+          "name": "punctuation.separator.key-value.html"
+        },
+        "3": {
+          "name": "string.quoted.double.html punctuation.definition.string.begin.html"
+        }
+      },
+      "end": "\"",
+      "endCaptures": {
+        "0": {
+          "name": "string.quoted.double.html punctuation.definition.string.end.html"
+        }
+      },
+      "contentName": "string.quoted.double.html",
+      "patterns": [
+        {
+          "begin": "\\$",
+          "end": "\\$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.tex"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.tex"
+            }
+          },
+          "contentName": "meta.embedded.math.latex",
+          "patterns": [
+            {
+              "include": "#macros"
+            },
+            {
+              "include": "text.tex#math"
+            }
+          ]
+        }
+      ]
+    },
+    "macros": {
+      "comment": "Custom KaTeX macros from src/components/blog-math.js; keep in sync",
+      "match": "(\\\\)(bs|mbf|Rn|R|E)(?![A-Za-z])",
+      "captures": {
+        "0": {
+          "name": "entity.name.function.macro.blog-math"
+        },
+        "1": {
+          "name": "punctuation.definition.function.tex"
+        }
+      }
+    }
+  }
+}

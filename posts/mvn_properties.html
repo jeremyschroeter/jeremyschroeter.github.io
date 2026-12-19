@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Convenient Facts About the Multivariate Normal</title>
+    <meta charset="UTF-8">
+    <meta content='width=device-width, initial-scale=1' name='viewport'/>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png" sizes="32x32">
+    <link rel="bibliography" href="/assets/references.bib">
+    <!-- Blog Components -->
+    <script defer src="/dist/blog-components.js"></script>
+</head>
+<body id="post-page">
+<div class='content'>
+    <blog-nav></blog-nav>
+    <blog-header
+      title="Some Convenient Facts About the Multivariate Normal"
+      subtitle="I derive the formula for the conditional distributions of a multivariate normal, and use it to solve the form of a linear Gaussian model"
+      date="2026-12-16">
+    </blog-header>
+    <div class='wrap article'>
+
+<p>
+    Linear Gaussian models are everywhere. Examples include ordinary least squares, principal components analysis, canonical correlation analysis, and linear dynamical systems. The list goes on, and together they form the foundation for much of classical machine learning. These models all lean on two convenient properties of the multivariate Gaussian: it is closed under affine transformations, and its conditional distributions have elegant closed forms. Here I derive some of these convenient properties.
+</p>
+<h2>
+    Zero Correlation Implies Independence
+</h2>
+
+<p>
+    It is often emphasized in introductory probability and statistics courses that two variables with zero correlation may still be statistically dependent.
+    Luckily for us, zero correlation does imply independence for jointly Gaussian vectors, and we will use this to derive the conditional distributions of a multivariate normal.
+</p>
+
+<p>
+    Suppose <blog-math>\mbf{x} = [\mbf{x}_a; \mbf{x}_b]</blog-math> is jointly Gaussian, <blog-math>\mbf{x} \sim \mathcal{N}(\bs{\mu}, \bs{\Sigma})</blog-math>,
+    with <blog-math>\mbf{x}_a \in \R^{k_a}</blog-math>, <blog-math>\mbf{x}_b \in \R^{k_b}</blog-math>, <blog-math>k = k_a + k_b</blog-math>,
+    and zero cross-covariance, <blog-math>\bs{\Sigma}_{ab} = \bs{\Sigma}_{ba}^\top = \mbf{0}</blog-math>.
+</p>
+
+<blog-math block>
+    \mbf{x} = \begin{bmatrix} \mbf{x}_a \\ \mbf{x}_b \end{bmatrix}
+    \qquad
+    \bs{\mu} = \begin{bmatrix} \bs{\mu}_a \\ \bs{\mu}_b \end{bmatrix}
+    \qquad
+    \bs{\Sigma} = \begin{bmatrix}
+        \bs{\Sigma}_{aa} & \mbf{0} \\
+        \mbf{0} & \bs{\Sigma}_{bb}
+    \end{bmatrix}
+</blog-math>
+
+<p>
+    The joint distribution <blog-math>p(\mbf{x}_a, \mbf{x}_b) = p(\mbf{x})</blog-math> is then
+</p>
+
+<blog-math block>
+    p(\mbf{x})
+    =
+    \frac{1}{(2\pi)^{k/2} |\bs{\Sigma}|^{1/2}}
+    \exp\left(-\frac{1}{2}(\mbf{x} - \bs{\mu})^\top \bs{\Sigma}^{-1} (\mbf{x} - \bs{\mu})\right)
+</blog-math>
+
+<p>
+    Because <blog-math>\bs{\Sigma}</blog-math> is block diagonal, so is its inverse, with blocks <blog-math>\bs{\Sigma}_{aa}^{-1}</blog-math> and <blog-math>\bs{\Sigma}_{bb}^{-1}</blog-math>.
+    Zooming in on the quadratic form in the exponential, the <blog-math>\mbf{0}</blog-math> blocks let us split it into a sum of two quadratic forms:
+</p>
+
+<blog-math block>
+    (\mbf{x} - \bs{\mu})^\top \bs{\Sigma}^{-1} (\mbf{x} - \bs{\mu})
+    =
+    (\mbf{x}_a - \bs{\mu}_a)^\top \bs{\Sigma}_{aa}^{-1} (\mbf{x}_a - \bs{\mu}_a)
+    +
+    (\mbf{x}_b - \bs{\mu}_b)^\top \bs{\Sigma}_{bb}^{-1} (\mbf{x}_b - \bs{\mu}_b)
+</blog-math>
+
+<p>
+    The normalizing factor also factors nicely, since the determinant of a block diagonal matrix is the product of the determinants of its blocks, <blog-math>|\bs{\Sigma}| = |\bs{\Sigma}_{aa}| \, |\bs{\Sigma}_{bb}|</blog-math>:
+</p>
+
+<blog-math block>
+    \frac{1}{(2\pi)^{k/2} |\bs{\Sigma}|^{1/2}}
+    =
+    \frac{1}{(2\pi)^{k_a/2} |\bs{\Sigma}_{aa}|^{1/2}}
+    \cdot
+    \frac{1}{(2\pi)^{k_b/2} |\bs{\Sigma}_{bb}|^{1/2}}
+</blog-math>
+
+<p>
+    The exponential of a sum is the product of the exponentials. Therefore, we have
+</p>
+
+<blog-math block>
+    p(\mbf{x}_a, \mbf{x}_b)
+    =
+    \mathcal{N}(\mbf{x}_a \vert \bs{\mu}_a, \bs{\Sigma}_{aa})
+    \cdot
+    \mathcal{N}(\mbf{x}_b \vert \bs{\mu}_b, \bs{\Sigma}_{bb})
+</blog-math>
+
+<p>
+    In words, the joint equals the product of the marginals, which is the definition of independence.
+</p>
+
+<h2>
+    Deriving the Conditional
+</h2>
+
+<p>
+    Let's suppose the same setup as before, but relax the assumption that our partitions are uncorrelated,
+</p>
+
+<blog-math block>
+    \mbf{x} = \begin{bmatrix} \mbf{x}_a \\ \mbf{x}_b \end{bmatrix}
+    \qquad
+    \bs{\mu} = \begin{bmatrix} \bs{\mu}_a \\ \bs{\mu}_b \end{bmatrix}
+    \qquad
+    \bs{\Sigma} = \begin{bmatrix}
+        \bs{\Sigma}_{aa} & \bs{\Sigma}_{ab} \\
+        \bs{\Sigma}_{ba} & \bs{\Sigma}_{bb}
+    \end{bmatrix}
+</blog-math>
+
+<p>
+    with <blog-math>\bs{\Sigma}_{ba} = \bs{\Sigma}_{ab}^\top</blog-math>. Our goal is to find <blog-math>p(\mbf{x}_a \vert \mbf{x}_b)</blog-math>.
+</p>
+
+<p>
+    To derive the conditional we start with a seemingly odd move, but one which will prove very useful. Let's define a new variable <blog-math>\mbf{z}</blog-math> which removes from <blog-math>\mbf{x}_a</blog-math> the part that depends on <blog-math>\mbf{x}_b</blog-math>:
+</p>
+
+<blog-math block>
+    \mathbf{z} = \mbf{x}_a - \mbf{Ax}_b \qquad \mbf{A} = \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}
+</blog-math>
+
+<p>
+    This new variable <blog-math>\mbf{z}</blog-math> is completely uncorrelated with <blog-math>\mbf{x}_b</blog-math> <blog-appendix-ref key="z_uncorrelated_xb"></blog-appendix-ref>.
+</p>
+
+<blog-math block>
+    \text{Cov}(\mbf{z}, \mbf{x}_b) = \bs{\Sigma}_{ab} - \mbf{A}\bs{\Sigma}_{bb} = \bs{0}
+</blog-math>
+
+<p>
+    In addition, the pair <blog-math>(\mbf{z}, \mbf{x}_b)</blog-math> is a linear transformation of <blog-math>\mbf{x}</blog-math>,
+</p>
+
+<blog-math block>
+    \begin{bmatrix} \mbf{z} \\ \mbf{x}_b \end{bmatrix}
+    =
+    \begin{bmatrix} \mbf{I} & -\mbf{A} \\ \mbf{0} & \mbf{I} \end{bmatrix}
+    \begin{bmatrix} \mbf{x}_a \\ \mbf{x}_b \end{bmatrix}
+</blog-math>
+
+<p>
+    so it is jointly Gaussian. As we showed before, uncorrelated jointly Gaussian vectors must be independent, so <blog-math>\mbf{z}\perp\mbf{x}_b</blog-math>.
+</p>
+
+<p>
+    Let's proceed by finding the moments of <blog-math>\mbf{z}</blog-math>: <blog-math>\mathbb{E}\left[\mbf{z}\right]</blog-math> and <blog-math>\text{Cov}\left(\mbf{z}\right)</blog-math> <blog-appendix-ref key="z_moments"></blog-appendix-ref>.
+</p>
+
+<blog-math block>
+        \mathbb{E}\left[\mbf{z}\right] = \bs{\mu}_a - \mbf{A}\bs{\mu}_b
+</blog-math>
+<blog-math block>
+    \text{Cov}\left(\mbf{z}\right) = \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\bs{\Sigma}^{-1}_{bb}\bs{\Sigma}_{ba}
+</blog-math>
+
+<p>
+    Now we will see why constructing <blog-math>\mbf{z}</blog-math> pays off so nicely. Remember we want to find <blog-math>p(\mbf{x}_a \vert \mbf{x}_b)</blog-math>. Let's rearrange our expression for <blog-math>\mbf{z}</blog-math> and write <blog-math>\mbf{x}_a = \mbf{z} + \mbf{Ax}_b</blog-math>. Once we condition on a particular <blog-math>\mbf{x}_b</blog-math>, <blog-math>\mbf{Ax}_b</blog-math> is a constant. Since <blog-math>\mbf{z}</blog-math> is independent of <blog-math>\mbf{x}_b</blog-math>, its distribution doesn't change, so we can simply plug in the moments we just computed.
+</p>
+
+<blog-math block>
+    \begin{align*}
+    \mathbb{E}\left[\mbf{x}_a \vert \mbf{x}_b\right] &= \mathbb{E}[\mbf{z} + \mbf{Ax}_b \vert \mbf{x}_b]
+    
+    \\
+    &= \bs{\mu}_a - \mbf{A}\bs{\mu}_b + \mbf{Ax}_b
+    
+    \\
+    &= \bs{\mu}_a + \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}(\mbf{x}_b - \bs{\mu}_b)
+    \end{align*}
+</blog-math>
+
+<blog-math block>
+    \begin{align*}
+        \text{Cov}(\mbf{x}_a \vert \mbf{x}_b)
+
+        &= \text{Cov}(\mbf{z} + \mbf{Ax}_b \vert \mbf{x}_b)
+        \\
+        &= \text{Cov}(\mbf{z} \vert \mbf{x}_b)
+        \\
+        &= \text{Cov}(\mbf{z})
+        \\
+        &= \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\bs{\Sigma}^{-1}_{bb}\bs{\Sigma}_{ba}
+    \end{align*}
+</blog-math>
+
+<p>
+    Putting it all together, we have
+</p>
+<blog-math block>
+    \mbf{x}_a \vert \mbf{x}_b \sim \mathcal{N} \left(\bs{\mu}_{a\vert b}, \bs{\Sigma}_{a\vert b}\right)
+</blog-math>
+
+<blog-math block>
+    \bs{\mu}_{a \vert b} = \bs{\mu}_a + \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}(\mbf{x}_b - \bs{\mu}_b)
+    \qquad
+    \bs{\Sigma}_{a\vert b} = \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\bs{\Sigma}^{-1}_{bb}\bs{\Sigma}_{ba}
+</blog-math>
+
+<h2>
+    A Linear Gaussian Model
+</h2>
+
+<p>
+    Linear Gaussian models are the bread and butter of machine learning. The simplest formulation is the following: we are given a Gaussian marginal distribution <blog-math>p(\mbf{x})</blog-math> and a Gaussian conditional distribution <blog-math>p(\mbf{y} \vert \mbf{x})</blog-math>, whose mean is a linear function of <blog-math>\mbf{x}</blog-math> and whose covariance does not depend on <blog-math>\mbf{x}</blog-math>:
+</p>
+
+<blog-math block>
+    \begin{align*}
+        p(\mbf{x}) &= \mathcal{N}\left(\mbf{x} \vert \bs{\mu}, \bs{\Sigma}\right) \\
+        p(\mbf{y} \vert \mbf{x}) &= \mathcal{N}\left(\mbf{y} \vert \mbf{Wx} + \mbf{c}, \mbf{R}\right)
+    \end{align*}
+</blog-math>
+
+<p>
+    Our goal is to find the marginal <blog-math>p(\mbf{y})</blog-math> and the conditional <blog-math>p(\mbf{x} \vert \mbf{y})</blog-math>. Rather than grinding through Bayes' rule directly, we'll show that <blog-math>\mbf{x}</blog-math> and <blog-math>\mbf{y}</blog-math> are jointly Gaussian, and then let the results we've already derived do the heavy lifting.
+</p>
+
+<p>
+    To do this, it'll prove useful to rewrite the conditional as a linear function of <blog-math>\mbf{x}</blog-math> plus some independent noise:
+</p>
+
+<blog-math block>
+    \mbf{y} = \mbf{Wx} + \mbf{c} + \bs{\eta},
+    \qquad
+    \bs{\eta} \sim \mathcal{N}(\mbf{0}, \mbf{R}),
+    \qquad
+    \bs{\eta} \perp \mbf{x}.
+</blog-math>
+
+<p>
+    This is really just a change in notation: once we fix <blog-math>\mbf{x}</blog-math>, the right-hand side is a constant plus <blog-math>\mathcal{N}(\mbf{0}, \mbf{R})</blog-math> noise, which is exactly <blog-math>p(\mbf{y} \vert \mbf{x})</blog-math>.
+</p>
+
+<p>
+    Now we can stack <blog-math>\mbf{x}</blog-math> and <blog-math>\mbf{y}</blog-math> into a single vector and write it as a linear transformation of <blog-math>\mbf{x}</blog-math> and <blog-math>\bs{\eta}</blog-math>:
+</p>
+
+<blog-math block>
+    \begin{bmatrix} \mbf{x} \\ \mbf{y} \end{bmatrix}
+    =
+    \begin{bmatrix} \mbf{I} & \mbf{0} \\ \mbf{W} & \mbf{I} \end{bmatrix}
+    \begin{bmatrix} \mbf{x} \\ \bs{\eta} \end{bmatrix}
+    +
+    \begin{bmatrix} \mbf{0} \\ \mbf{c} \end{bmatrix}
+</blog-math>
+
+<p>
+    Since <blog-math>\mbf{x}</blog-math> and <blog-math>\bs{\eta}</blog-math> are independent Gaussians, their joint density is just the product of the two, which is a Gaussian with block diagonal covariance (our first section, read backwards!). And as before, a linear transformation of a Gaussian is Gaussian, so <blog-math>[\mbf{x}; \mbf{y}]</blog-math> is jointly Gaussian. All that's left is to find its mean and covariance <blog-appendix-ref key="lgm-moments"></blog-appendix-ref>.
+</p>
+
+<blog-math block>
+    \mathbb{E}\left[\mbf{y}\right] = \mbf{W}\bs{\mu} + \mbf{c}
+</blog-math>
+<blog-math block>
+    \text{Cov}(\mbf{y}) = \mbf{W\Sigma W}^\top + \mbf{R}
+</blog-math>
+<blog-math block>
+    \text{Cov}(\mbf{x}, \mbf{y}) = \bs{\Sigma}\mbf{W}^\top
+</blog-math>
+
+<p>
+    Finally we have all the pieces to write the joint distribution:
+</p>
+
+<blog-math block>
+    p\left(\begin{bmatrix}\mbf{x} \\ \mbf{y}\end{bmatrix}\right) = \mathcal{N}
+    \left(
+        \begin{bmatrix}
+            \bs{\mu} \\ \mbf{W}\bs{\mu} + \mbf{c}
+        \end{bmatrix},
+        \begin{bmatrix}
+            \bs{\Sigma} & \bs{\Sigma}\mbf{W}^\top \\
+            \mbf{W}\bs{\Sigma} & \mbf{W\Sigma W}^\top + \mbf{R}
+        \end{bmatrix}
+    \right)
+</blog-math>
+
+<p>
+    The marginal <blog-math>p(\mbf{y})</blog-math> comes for free. Since <blog-math>\mbf{y}</blog-math> is a linear transformation of the Gaussian vector <blog-math>[\mbf{x}; \bs{\eta}]</blog-math>, it is Gaussian, and we have already computed its moments:
+</p>
+
+<blog-math block>
+    p(\mbf{y}) = \mathcal{N}\left(\mbf{y} \vert \mbf{W}\bs{\mu} + \mbf{c}, \mbf{W\Sigma W}^\top + \mbf{R}\right)
+</blog-math>
+
+<p>
+    And with this in place we can write <blog-math>p(\mbf{x}\vert\mbf{y})</blog-math> using the equation we derived earlier:
+</p>
+
+<blog-math block>
+    \bs{\mu}_{a \vert b} = \bs{\mu}_a + \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}(\mbf{x}_b - \bs{\mu}_b)
+    \qquad
+    \bs{\Sigma}_{a\vert b} = \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\bs{\Sigma}^{-1}_{bb}\bs{\Sigma}_{ba}
+</blog-math>
+
+<p>
+    Setting <blog-math>\mbf{x}_a = \mbf{x}</blog-math> and <blog-math>\mbf{x}_b = \mbf{y}</blog-math>, we read the blocks off the joint distribution:
+</p>
+
+<blog-math block>
+    \begin{gathered}
+        \bs{\mu}_a = \bs{\mu}
+        \qquad
+        \bs{\mu}_b = \mbf{W}\bs{\mu} + \mbf{c}
+        \\
+        \bs{\Sigma}_{aa} = \bs{\Sigma}
+        \qquad
+        \bs{\Sigma}_{ab} = \bs{\Sigma}\mbf{W}^\top
+        \\
+        \bs{\Sigma}_{ba} = \mbf{W}\bs{\Sigma}
+        \qquad
+        \bs{\Sigma}_{bb} = \mbf{W\Sigma W}^\top + \mbf{R}
+    \end{gathered}
+</blog-math>
+
+<p>
+    <blog-math>\text{Cov}(\mbf{y})</blog-math> appears in both the conditional mean and the conditional covariance, so let's give it a name:
+</p>
+
+<blog-math block>
+    \mbf{S} = \text{Cov}(\mbf{y}) = \mbf{W\Sigma W}^\top + \mbf{R}
+</blog-math>
+
+<p>
+    Plugging the blocks in gives
+</p>
+
+<blog-math block>
+    \mbf{x} \vert \mbf{y} \sim \mathcal{N}\left(\bs{\mu}_{x \vert y}, \bs{\Sigma}_{x \vert y}\right)
+</blog-math>
+
+<blog-math block>
+    \begin{align*}
+        \bs{\mu}_{x \vert y} &= \bs{\mu} + \bs{\Sigma}\mbf{W}^\top\mbf{S}^{-1}\left(\mbf{y} - \mbf{W}\bs{\mu} - \mbf{c}\right)
+        \\
+        \bs{\Sigma}_{x \vert y} &= \bs{\Sigma} - \bs{\Sigma}\mbf{W}^\top\mbf{S}^{-1}\mbf{W}\bs{\Sigma}
+    \end{align*}
+</blog-math>
+
+<p>
+    These results are used extensively across machine learning. In the next series of posts I hope to use them to demonstrate some foundational linear Gaussian methods.
+</p>
+
+
+<!-- Appendix -->
+<blog-appendix>
+<blog-appendix-item key="z_uncorrelated_xb" title="Proof that $\mbf{z}$ and $\mbf{x}_b$ are uncorrelated">
+
+<blog-math block>
+    \mbf{z} = \mbf{x}_a - \mbf{Ax}_b
+    \qquad
+    \mbf{A} = \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}
+</blog-math>
+<blog-math block>
+    \begin{align*}
+        \text{Cov}(\mbf{z}, \mbf{x}_b) &=
+            \mathbb{E}
+                \left[
+                    \mbf{z}\mbf{x}_b^\top
+                \right]
+            -
+            \mathbb{E}\left[\mbf{z}\right]\mathbb{E}\left[\mbf{x}_b\right]^\top
+        
+        \\
+        &=
+        \mathbb{E}\left[\left(\mbf{x}_a - \mbf{Ax}_b\right)\mbf{x}_b^\top\right] - \mathbb{E}\left[\mbf{x}_a - \mbf{Ax}_b\right]\mathbb{E}\left[\mbf{x}_b\right]^\top 
+        
+        \\
+        &=\mathbb{E}\left[\mbf{x}_a\mbf{x}_b^\top\right] - \mbf{A}\mathbb{E}\left[\mbf{x}_b\mbf{x}_b^\top\right]
+        \\
+        &\quad - \mathbb{E}\left[\mbf{x}_a\right]\mathbb{E}\left[\mbf{x}_b\right]^\top + \mbf{A}\mathbb{E}\left[\mbf{x}_b\right]\mathbb{E}\left[\mbf{x}_b\right]^\top
+        
+        \\
+        &=\underbrace{\left(\mathbb{E}\left[\mbf{x}_a\mbf{x}_b^\top\right] - \bs{\mu}_a\bs{\mu}_b^\top\right)}_{\bs{\Sigma}_{ab}} - \mbf{A}\underbrace{\left(\mathbb{E}\left[\mbf{x}_b\mbf{x}_b^\top\right] - \bs{\mu}_b\bs{\mu}_b^\top\right)}_{\bs{\Sigma}_{bb}}
+
+        \\
+        &=
+        \bs{\Sigma}_{ab} - \mbf{A}\bs{\Sigma}_{bb}
+
+        \\
+        &=
+        \bs{\Sigma}_{ab} - \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{bb}
+
+        \\
+        &= \bs{0}
+    \end{align*}
+</blog-math>
+</blog-appendix-item>
+
+<blog-appendix-item key="z_moments" title="$\mathbb{E}[\mbf{z}]$ and $\text{Cov}(\mbf{z})$">
+
+<blog-math block>
+    \mbf{z} = \mbf{x}_a - \mbf{Ax}_b
+    \qquad
+    \mbf{A} = \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}
+</blog-math>
+
+<p>
+    The mean follows from linearity of expectation.
+</p>
+
+<blog-math block>
+    \begin{align*}
+        \mathbb{E}\left[\mbf{z}\right] &=
+            \mathbb{E}\left[\mbf{x}_a - \mbf{Ax}_b\right]
+
+        \\
+        &=
+        \mathbb{E}\left[\mbf{x}_a\right] - \mbf{A}\mathbb{E}\left[\mbf{x}_b\right]
+
+        \\
+        &=
+        \bs{\mu}_a - \mbf{A}\bs{\mu}_b
+    \end{align*}
+</blog-math>
+
+<p>
+    For the covariance, subtracting the mean gives <blog-math>\mbf{z} - \mathbb{E}\left[\mbf{z}\right] = (\mbf{x}_a - \bs{\mu}_a) - \mbf{A}(\mbf{x}_b - \bs{\mu}_b)</blog-math>.
+    Since <blog-math>\bs{\Sigma}_{bb}</blog-math> is symmetric, <blog-math>\mbf{A}^\top = \bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}</blog-math>.
+</p>
+
+<blog-math block>
+    \begin{align*}
+        \text{Cov}(\mbf{z}) &=
+            \mathbb{E}
+                \left[
+                    \left(\mbf{z} - \mathbb{E}\left[\mbf{z}\right]\right)
+                    \left(\mbf{z} - \mathbb{E}\left[\mbf{z}\right]\right)^\top
+                \right]
+
+        \\
+        &=
+        \mathbb{E}\left[
+            \left((\mbf{x}_a - \bs{\mu}_a) - \mbf{A}(\mbf{x}_b - \bs{\mu}_b)\right)
+            \left((\mbf{x}_a - \bs{\mu}_a) - \mbf{A}(\mbf{x}_b - \bs{\mu}_b)\right)^\top
+        \right]
+
+        \\
+        &=
+        \underbrace{\mathbb{E}\left[(\mbf{x}_a - \bs{\mu}_a)(\mbf{x}_a - \bs{\mu}_a)^\top\right]}_{\bs{\Sigma}_{aa}}
+        - \underbrace{\mathbb{E}\left[(\mbf{x}_a - \bs{\mu}_a)(\mbf{x}_b - \bs{\mu}_b)^\top\right]}_{\bs{\Sigma}_{ab}}\mbf{A}^\top
+
+        \\
+        &\quad
+        - \mbf{A}\underbrace{\mathbb{E}\left[(\mbf{x}_b - \bs{\mu}_b)(\mbf{x}_a - \bs{\mu}_a)^\top\right]}_{\bs{\Sigma}_{ba}}
+        + \mbf{A}\underbrace{\mathbb{E}\left[(\mbf{x}_b - \bs{\mu}_b)(\mbf{x}_b - \bs{\mu}_b)^\top\right]}_{\bs{\Sigma}_{bb}}\mbf{A}^\top
+
+        \\
+        &=
+        \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\mbf{A}^\top - \mbf{A}\bs{\Sigma}_{ba} + \mbf{A}\bs{\Sigma}_{bb}\mbf{A}^\top
+
+        \\
+        &=
+        \bs{\Sigma}_{aa}
+        - \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}
+        - \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}
+        + \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{bb}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}
+
+        \\
+        &=
+        \bs{\Sigma}_{aa} - 2\bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba} + \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}
+
+        \\
+        &= \bs{\Sigma}_{aa} - \bs{\Sigma}_{ab}\bs{\Sigma}_{bb}^{-1}\bs{\Sigma}_{ba}
+    \end{align*}
+</blog-math>
+</blog-appendix-item>
+
+<blog-appendix-item key="lgm-moments" title="$\text{Cov}(\mbf{y})$ and $\text{Cov}(\mbf{x}, \mbf{y})$">
+
+<blog-math block>
+    \mbf{y} = \mbf{Wx} + \mbf{c} + \bs{\eta}
+    \qquad
+    \bs{\eta} \sim \mathcal{N}(\mbf{0}, \mbf{R})
+    \qquad
+    \bs{\eta} \perp \mbf{x}
+</blog-math>
+
+<p>
+    Subtracting the mean <blog-math>\mathbb{E}\left[\mbf{y}\right] = \mbf{W}\bs{\mu} + \mbf{c}</blog-math> gives <blog-math>\mbf{y} - \mathbb{E}\left[\mbf{y}\right] = \mbf{W}(\mbf{x} - \bs{\mu}) + \bs{\eta}</blog-math>.
+    The cross terms vanish because <blog-math>\mbf{x}</blog-math> and <blog-math>\bs{\eta}</blog-math> are independent and <blog-math>\bs{\eta}</blog-math> has zero mean, so <blog-math>\mathbb{E}\left[(\mbf{x} - \bs{\mu})\bs{\eta}^\top\right] = \mathbb{E}\left[\mbf{x} - \bs{\mu}\right]\mathbb{E}\left[\bs{\eta}\right]^\top = \mbf{0}</blog-math>.
+</p>
+
+<blog-math block>
+    \begin{align*}
+        \text{Cov}(\mbf{y}) &=
+            \mathbb{E}
+                \left[
+                    \left(\mbf{y} - \mathbb{E}\left[\mbf{y}\right]\right)
+                    \left(\mbf{y} - \mathbb{E}\left[\mbf{y}\right]\right)^\top
+                \right]
+
+        \\
+        &=
+        \mathbb{E}\left[
+            \left(\mbf{W}(\mbf{x} - \bs{\mu}) + \bs{\eta}\right)
+            \left(\mbf{W}(\mbf{x} - \bs{\mu}) + \bs{\eta}\right)^\top
+        \right]
+
+        \\
+        &=
+        \mbf{W}\underbrace{\mathbb{E}\left[(\mbf{x} - \bs{\mu})(\mbf{x} - \bs{\mu})^\top\right]}_{\bs{\Sigma}}\mbf{W}^\top
+        + \mbf{W}\underbrace{\mathbb{E}\left[(\mbf{x} - \bs{\mu})\bs{\eta}^\top\right]}_{\mbf{0}}
+
+        \\
+        &\quad
+        + \underbrace{\mathbb{E}\left[\bs{\eta}(\mbf{x} - \bs{\mu})^\top\right]}_{\mbf{0}}\mbf{W}^\top
+        + \underbrace{\mathbb{E}\left[\bs{\eta}\bs{\eta}^\top\right]}_{\mbf{R}}
+
+        \\
+        &= \mbf{W\Sigma W}^\top + \mbf{R}
+    \end{align*}
+</blog-math>
+
+<p>
+    For the cross-covariance, the <blog-math>\mbf{x}\bs{\eta}^\top</blog-math> term vanishes because <blog-math>\mbf{x}</blog-math> and <blog-math>\bs{\eta}</blog-math> are independent and <blog-math>\bs{\eta}</blog-math> has zero mean, so <blog-math>\mathbb{E}\left[\mbf{x}\bs{\eta}^\top\right] = \mathbb{E}\left[\mbf{x}\right]\mathbb{E}\left[\bs{\eta}\right]^\top = \mbf{0}</blog-math>.
+</p>
+
+<blog-math block>
+    \begin{align*}
+        \text{Cov}(\mbf{x}, \mbf{y}) &=
+            \mathbb{E}
+                \left[
+                    \mbf{x}\mbf{y}^\top
+                \right]
+            -
+            \mathbb{E}\left[\mbf{x}\right]\mathbb{E}\left[\mbf{y}\right]^\top
+
+        \\
+        &=
+        \mathbb{E}\left[\mbf{x}\left(\mbf{Wx} + \mbf{c} + \bs{\eta}\right)^\top\right] - \bs{\mu}\left(\mbf{W}\bs{\mu} + \mbf{c}\right)^\top
+
+        \\
+        &=
+        \mathbb{E}\left[\mbf{x}\mbf{x}^\top\right]\mbf{W}^\top + \mathbb{E}\left[\mbf{x}\right]\mbf{c}^\top + \mathbb{E}\left[\mbf{x}\bs{\eta}^\top\right] - \bs{\mu}\bs{\mu}^\top\mbf{W}^\top - \bs{\mu}\mbf{c}^\top
+
+        \\
+        &=
+        \underbrace{\left(\mathbb{E}\left[\mbf{x}\mbf{x}^\top\right] - \bs{\mu}\bs{\mu}^\top\right)}_{\bs{\Sigma}}\mbf{W}^\top
+        + \underbrace{\mathbb{E}\left[\mbf{x}\bs{\eta}^\top\right]}_{\mbf{0}}
+        + \bs{\mu}\mbf{c}^\top - \bs{\mu}\mbf{c}^\top
+
+        \\
+        &= \bs{\Sigma}\mbf{W}^\top
+    \end{align*}
+</blog-math>
+</blog-appendix-item>
+</blog-appendix>
+    </div>
+</div>
+</body>
+</html>
